@@ -31,6 +31,18 @@ The module sources are copies of those repos so this project builds on its own.
 ```
 (`./gradlew` on macOS/Linux.) Windows: double-click `test.cmd` or `demo.cmd`; output goes to `test.log` / `demo.log`.
 
+## Android app
+`android-app/` is a Jetpack Compose app (ViewModel + state flow) over the same code: the six modules are compiled into it from source, so the app and the JVM tests run identical logic.
+
+| Chat: route badge and guard trace per reply | Paste SMS: parser source and attempts |
+|---|---|
+| ![chat](docs/chat-guard-trace.png) | ![sms](docs/paste-sms.png) |
+
+- Runs fully offline. The manifest requests **no permissions** (no INTERNET, no READ_SMS); SMS text is pasted in.
+- It is a separate Gradle build (AGP 9.4, Kotlin 2.3.21) because the Android plugin cannot share a build with the JVM modules' Kotlin 2.4.21.
+- Build and test: double-click `android-app\build-app.cmd` (3 unit tests on the session class). `run-on-emulator.cmd` installs it on a running or new emulator.
+- Checked on an Android 17 emulator: chat, guard trace, a refused transfer and SMS paste all work. No Compose UI tests yet.
+
 ## What one turn does
 1. **Input guard** blocks injection attempts and redacts card numbers and other PII before anything else sees the text.
 2. **Routing** picks EMI, spending or policy. Anything that does not fit is refused.
@@ -47,5 +59,5 @@ Each reply carries a trace of these stages, which `demo` prints.
 - **All data is synthetic**: seeded statement history plus a 24-message SMS set. Results are in-sample.
 - **Routing is keyword based.** It is the seam where an LLM planner would go; its tool calls would still pass through the same policy.
 - **Categories are coarse.** EMI debits and UPI transfers land in "Other", so the anomaly detector can flag them. A known weakness, not hidden.
-- **No Android UI and no MCP/AppFunctions exposure yet** (planned; `fintech-mcp` has both for its own tools).
+- **The Android app is a demo shell**: no persistence, no real SMS access, no UI tests. No MCP/AppFunctions exposure yet (`fintech-mcp` has both for its own tools).
 - Personal project, not employer work.
