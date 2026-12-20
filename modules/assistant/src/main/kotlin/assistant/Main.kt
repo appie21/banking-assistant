@@ -27,7 +27,7 @@ fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
         System.getenv("BANKING_LLM_OUT_PER_MTOK")?.toDoubleOrNull() ?: 5.0,
     )
     val cap = SpendCap(Math.round(capUsd * 1_000_000), pricing, java.io.File("llm-spend.txt"))
-    return LlmPlanner(ClaudeHttp(key, model), cap, trace) to "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6)
+    return LlmPlanner(ClaudeHttp(key, model), cap, trace, debugRaw = System.getenv("BANKING_LLM_DEBUG") == "1") to "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6)
 }
 
 private fun show(a: BankingAssistant, q: String) {
@@ -65,6 +65,7 @@ fun main(args: Array<String>) {
                 "Who will win the cricket world cup?",
             ).forEach { show(assistant, it) }
         }
+        "plannereval" -> runPlannerEval(args.drop(1))
         "ask" -> { println("planner: $plannerName"); show(assistant, args.drop(1).joinToString(" ")) }
         "sms" -> {
             val clock = FakeClock()
@@ -73,6 +74,6 @@ fun main(args: Array<String>) {
             println("source=${i.outcome.source} attempts=" + i.outcome.attempts.joinToString { "${it.stage}:${it.outcome}" })
             println(i.txn?.let { "${it.date} ${it.merchant} ${spend.rs(it.paise)} [${it.category}]" } ?: i.note)
         }
-        else -> println("usage: demo | ask <question> | sms <message text>")
+        else -> println("usage: demo | ask <question> | sms <message text> | plannereval")
     }
 }

@@ -15,7 +15,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** What one model call returned. Token counts come from the API's own usage field. */
-data class LlmResponse(val text: String, val inputTokens: Int, val outputTokens: Int)
+data class LlmResponse(val text: String, val inputTokens: Int, val outputTokens: Int, val stopReason: String? = null)
 
 /** The only thing the planner needs from a model. Tests use a fake; production uses [ClaudeHttp]. */
 fun interface LlmTransport { fun complete(system: String, user: String, maxTokens: Int): LlmResponse }
@@ -54,7 +54,7 @@ class ClaudeHttp(
             val usage = m["usage"] as? Map<*, *> ?: throw LlmException("no usage")
             val i = (usage["input_tokens"] as? Double)?.toInt() ?: throw LlmException("no input_tokens")
             val o = (usage["output_tokens"] as? Double)?.toInt() ?: throw LlmException("no output_tokens")
-            return LlmResponse(text, i, o)
+            return LlmResponse(text, i, o, m["stop_reason"] as? String)
         }
 
         fun q(s: String): String {
@@ -125,11 +125,14 @@ class LlmPlanner(
     private val cap: SpendCap,
     private val trace: TraceLog,
     private val fallback: Planner = RuleBasedPlanner(),
-    private val maxTokens: Int = 150,
+    private val maxTokens: Int = 400,
+    /** Debug only: put the first 200 characters of a rejected model output in the trace. Off by default because it could echo customer wording. */
+    private val debugRaw: Boolean = false,
 ) : Planner {
 
     override fun plan(question: String, ctx: PlanContext): Plan {
-        val user = "Latest month with data: ${ctx.latestMonth}\nQuestion: $question"
+        val current = java.time.YearMonth.parse(ctx.latestMonth)
+        val user = "This month (in progress): $current\nLast month: ${current.minusMonths(1)}\nQuestion: $question"
         if (!cap.allows(SYSTEM.length + user.length, maxTokens)) {
             trace.log("skipped_cap", remaining = cap.remainingMicros(), detail = "fallback to rules")
             return fallback.plan(question, ctx)
@@ -144,7 +147,10 @@ class LlmPlanner(
         val cost = cap.record(resp)
         val plan = parse(resp.text)
         if (plan == null) {
-            trace.log("rejected_output", ms(started), resp.inputTokens, resp.outputTokens, cost, cap.remainingMicros(), "fallback to rules")
+            trace.log(
+                "rejected_output", ms(started), resp.inputTokens, resp.outputTokens, cost, cap.remainingMicros(),
+                "stop=${resp.stopReason}; fallback to rules" + if (debugRaw) "; raw=" + resp.text.take(200) else "",
+            )
             return fallback.plan(question, ctx)
         }
         trace.log("planned", ms(started), resp.inputTokens, resp.outputTokens, cost, cap.remainingMicros(), describe(plan))
@@ -208,8 +214,8 @@ class LlmPlanner(
         )
 
         val SYSTEM = """
-You route questions about a customer's own bank transactions to read-only tools. Reply with ONE JSON object and nothing else.
-Tools (arguments in brackets are optional; month is YYYY-MM; category is one of Groceries, Food delivery, Fuel, Shopping, Transport, Subscriptions, Utilities, Health, Rent):
+You route questions about a customer's own bank transactions to read-only tools. Reply with ONE JSON object and nothing else: no explanation, no markdown fences, no text before or after. Your first character must be { and your last must be }.
+Tools (arguments in brackets are optional; month is YYYY-MM, and "last month" means exactly the Last month given in the message, never This month; category is one of Groceries, Food delivery, Fuel, Shopping, Transport, Subscriptions, Utilities, Health, Rent):
 - duplicates: possible double charges
 - anomalies: unusual or suspicious transactions
 - recurring: subscriptions, autopays, price increases

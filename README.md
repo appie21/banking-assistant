@@ -56,6 +56,19 @@ Without the variable nothing changes and no network call is made. What keeps it 
 - **The model writes nothing the user reads.** A refusal is a code that maps to a fixed sentence. Proposed calls still go through the same deny-by-default tool policy.
 - Policy questions answered from the documents never reach the model.
 
+### Does Claude pick tools better than the keywords? A small, honest comparison
+`.\gradlew.bat :assistant:run "--args=plannereval"` runs 26 hand-written questions through both planners against one gold answer each (full table in [docs/planner-eval.md](docs/planner-eval.md)).
+
+| Planner | Right tool | Exact (tool and every argument) |
+|---|---|---|
+| Keyword rules | 24/26 | 24/26 |
+| Claude Haiku | 25/26 | 25/26 |
+
+- The whole run cost about $0.018 (26 calls). Claude never fell back to the keyword planner during it.
+- **One question apart is not a win.** The rules missed "How much did I save in November?" (wrong tool) and ran a summary for an investment question. Claude got the savings question right but classed the investment question as out of scope instead of "I can't give investment advice"; both refuse.
+- **The questions were written by me, after I knew the keyword rules**, so they favour the rules. Expect a bigger gap on wording nobody planned for; I have not measured that.
+- Before the prompt stated "last month" explicitly, Claude answered "last month" with the month in progress. The fixed gold set did not catch that; a live run did. It is now covered by a test.
+
 ## What one turn does
 1. **Input guard** blocks injection attempts and redacts card numbers and other PII before anything else sees the text.
 2. **Routing** picks EMI, spending or policy. Anything that does not fit is refused.

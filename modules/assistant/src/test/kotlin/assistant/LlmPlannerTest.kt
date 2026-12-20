@@ -28,6 +28,18 @@ class LlmPlannerTest {
         assertTrue("planned" in trace.events[0] && "secret" !in trace.events[0] && "4111" !in trace.events[0])
     }
 
+    @Test fun `prompt spells out this month and last month so relative dates are not guessed`() {
+        var seen = ""
+        val f = object : LlmTransport {
+            override fun complete(system: String, user: String, maxTokens: Int): LlmResponse { seen = user; return ok("""{"refuse":"scope"}""") }
+        }
+        planner(Fake { ok("") }) // unused
+        LlmPlanner(f, SpendCap(1_000_000, Pricing()), TraceLog(null)).plan("food delivery last month?", PlanContext("2026-12"))
+        assertTrue("This month (in progress): 2026-12" in seen && "Last month: 2026-11" in seen, seen)
+        LlmPlanner(f, SpendCap(1_000_000, Pricing()), TraceLog(null)).plan("x", PlanContext("2027-01"))
+        assertTrue("Last month: 2026-12" in seen, seen)
+    }
+
     @Test fun `numbers become strings and prose around the JSON is tolerated`() {
         val f = Fake { ok("Sure: {\"calls\":[{\"name\":\"budget_check\",\"args\":{\"category\":\"Fuel\",\"limit\":5000}}]}") }
         val p = planner(f).plan("fuel within 5000?", ctx) as Plan.Calls
@@ -48,6 +60,16 @@ class LlmPlannerTest {
             assertEquals(Plan.Calls(listOf(ToolCall("anomalies"))), p, bad)
             assertTrue("rejected_output" in t.events.single(), bad)
         }
+    }
+
+    @Test fun `truncated output is rejected and the stop reason is traced, raw text only in debug`() {
+        val cut = LlmResponse("Let me think about this. The user wants {\"calls\":[{\"na", 400, 400, "max_tokens")
+        val t1 = TraceLog(null)
+        planner(Fake { cut }, trace = t1).plan("any unusual transactions?", ctx)
+        assertTrue("stop=max_tokens" in t1.events.single() && "Let me think" !in t1.events.single())
+        val t2 = TraceLog(null)
+        LlmPlanner(Fake { cut }, SpendCap(1_000_000, Pricing()), t2, debugRaw = true).plan("any unusual transactions?", ctx)
+        assertTrue("Let me think" in t2.events.single())
     }
 
     @Test fun `refusal codes map to fixed sentences, never model text`() {
@@ -93,7 +115,7 @@ class LlmPlannerTest {
 
     @Test fun `api response parsing`() {
         val r = ClaudeHttp.parseResponse("""{"content":[{"type":"text","text":"hi"}],"usage":{"input_tokens":12,"output_tokens":3}}""")
-        assertEquals(LlmResponse("hi", 12, 3), r)
+        assertEquals(LlmResponse("hi", 12, 3, null), r)
         assertFailsWith<LlmException> { ClaudeHttp.parseResponse("""{"error":1}""") }
         assertEquals("\"a\\\"b\\n\"", ClaudeHttp.q("a\"b\n"))
     }
