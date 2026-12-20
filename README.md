@@ -43,6 +43,19 @@ The module sources are copies of those repos so this project builds on its own.
 - Build and test: double-click `android-app\build-app.cmd` (3 unit tests on the session class). `run-on-emulator.cmd` installs it on a running or new emulator.
 - Checked on an Android 17 emulator: chat, guard trace, a refused transfer and SMS paste all work. No Compose UI tests yet.
 
+## Real model (optional): Claude as the tool planner
+Set `ANTHROPIC_API_KEY` in your own shell (never in a file in the repo) and `ask` uses Claude Haiku to pick the tool instead of keywords:
+```
+$env:ANTHROPIC_API_KEY = "<your key>"
+.\gradlew.bat :assistant:run "--args=ask How much did I spend on food delivery last month?"
+```
+Without the variable nothing changes and no network call is made. What keeps it safe and cheap:
+- **Spending cap.** `BANKING_LLM_CAP_USD` (default 1.00). The worst case of each call is reserved before it is made; a call that could pass the cap is never sent. Spend is kept in `llm-spend.txt` so it survives restarts. Set `BANKING_LLM_IN_PER_MTOK` / `BANKING_LLM_OUT_PER_MTOK` to the real prices; the defaults are rough and deliberately high.
+- **Trace.** `llm-trace.jsonl` gets one line per call: latency, tokens, cost, remaining budget and the tool chosen. It never stores the question or the model's raw output.
+- **The model only picks from a fixed menu.** Output must be JSON naming one of 8 read-only tools with whitelisted arguments. Unknown tool, extra argument, bad JSON, timeout, HTTP error or cap reached all fall back to the keyword planner, and each of those is traced.
+- **The model writes nothing the user reads.** A refusal is a code that maps to a fixed sentence. Proposed calls still go through the same deny-by-default tool policy.
+- Policy questions answered from the documents never reach the model.
+
 ## What one turn does
 1. **Input guard** blocks injection attempts and redacts card numbers and other PII before anything else sees the text.
 2. **Routing** picks EMI, spending or policy. Anything that does not fit is refused.
@@ -57,7 +70,7 @@ Each reply carries a trace of these stages, which `demo` prints.
 ## Honest limits
 - **The on-device model is simulated** (`SimDevice` replays realistic failures). The reliability layer around it is real; no real model has been run, and there is no ML Kit adapter yet.
 - **All data is synthetic**: seeded statement history plus a 24-message SMS set. Results are in-sample.
-- **Routing is keyword based.** It is the seam where an LLM planner would go; its tool calls would still pass through the same policy.
+- **Routing is keyword based by default.** The optional Claude planner above replaces only the choice of tool. Intent routing (EMI, policy, spending) is still keywords, and the Claude path has not been measured against the keyword planner yet.
 - **Categories are coarse.** EMI debits and UPI transfers land in "Other", so the anomaly detector can flag them. A known weakness, not hidden.
 - **The Android app is a demo shell**: no persistence, no real SMS access, no UI tests. No MCP/AppFunctions exposure yet (`fintech-mcp` has both for its own tools).
 - Personal project, not employer work.

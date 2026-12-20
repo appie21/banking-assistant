@@ -10,10 +10,24 @@ import rag.HashingEmbedder
 import rag.HybridRetriever
 import rag.VectorRetriever
 
-fun newAssistant(built: Built): BankingAssistant {
+fun newAssistant(built: Built, planner: spend.Planner = spend.RuleBasedPlanner()): BankingAssistant {
     val chunks = rag.Corpus.chunks()
     val retriever = HybridRetriever(listOf(Bm25Retriever(chunks), VectorRetriever(chunks, HashingEmbedder())))
-    return BankingAssistant(built.ledger, Answerer(retriever))
+    return BankingAssistant(built.ledger, Answerer(retriever), planner = planner)
+}
+
+/** Claude planner only when ANTHROPIC_API_KEY is set. BANKING_LLM_MODEL, BANKING_LLM_CAP_USD, BANKING_LLM_IN_PER_MTOK and BANKING_LLM_OUT_PER_MTOK override the defaults. */
+fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
+    val key = System.getenv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() }
+        ?: return spend.RuleBasedPlanner() to "rules (no ANTHROPIC_API_KEY set)"
+    val model = System.getenv("BANKING_LLM_MODEL") ?: "claude-haiku-5-5"
+    val capUsd = System.getenv("BANKING_LLM_CAP_USD")?.toDoubleOrNull() ?: 1.0
+    val pricing = Pricing(
+        System.getenv("BANKING_LLM_IN_PER_MTOK")?.toDoubleOrNull() ?: 1.0,
+        System.getenv("BANKING_LLM_OUT_PER_MTOK")?.toDoubleOrNull() ?: 5.0,
+    )
+    val cap = SpendCap(Math.round(capUsd * 1_000_000), pricing, java.io.File("llm-spend.txt"))
+    return LlmPlanner(ClaudeHttp(key, model), cap, trace) to "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6)
 }
 
 private fun show(a: BankingAssistant, q: String) {
@@ -25,7 +39,9 @@ private fun show(a: BankingAssistant, q: String) {
 
 fun main(args: Array<String>) {
     val built = DemoData.build()
-    val assistant = newAssistant(built)
+    val trace = TraceLog(java.io.File("llm-trace.jsonl"))
+    val (planner, plannerName) = plannerFromEnv(trace)
+    val assistant = newAssistant(built, planner)
     when (args.firstOrNull()) {
         "demo" -> {
             val ok = built.ingested.count { it.txn != null }
@@ -49,7 +65,7 @@ fun main(args: Array<String>) {
                 "Who will win the cricket world cup?",
             ).forEach { show(assistant, it) }
         }
-        "ask" -> show(assistant, args.drop(1).joinToString(" "))
+        "ask" -> { println("planner: $plannerName"); show(assistant, args.drop(1).joinToString(" ")) }
         "sms" -> {
             val clock = FakeClock()
             val ing = SmsIngestor(Router(Config(onDevice = SimDevice(clock), cloud = null), clock))

@@ -62,8 +62,12 @@ class BankingAssistant(
     private fun route(text: String, trace: MutableList<Step>): Reply {
         emi(text, trace)?.let { return it }
 
-        val plan = planner.plan(text, PlanContext(ledger.latestMonth))
-        if (plan is Plan.Calls && ledgerCue.containsMatchIn(text)) return runTools(plan.calls, trace)
+        // Planned lazily so a policy question answered from the documents never costs a model call.
+        val lazyPlan = lazy { planner.plan(text, PlanContext(ledger.latestMonth)) }
+        if (ledgerCue.containsMatchIn(text)) {
+            val p = lazyPlan.value
+            if (p is Plan.Calls) return runTools(p.calls, trace)
+        }
 
         val a = policyAnswerer.ask(text)
         if (!a.refused && a.coverage >= minPolicyCoverage) {
@@ -73,7 +77,7 @@ class BankingAssistant(
         }
         trace += Step("policy-rag", "no grounded answer, coverage=%.2f".format(a.coverage))
 
-        return when (plan) {
+        return when (val plan = lazyPlan.value) {
             is Plan.Calls -> runTools(plan.calls, trace)
             is Plan.Refuse -> {
                 trace += Step("planner", "refused")

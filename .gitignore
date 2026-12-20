@@ -8,3 +8,5 @@ local.properties
 *.flag
 
 shots/
+llm-trace.jsonl
+llm-spend.txt
