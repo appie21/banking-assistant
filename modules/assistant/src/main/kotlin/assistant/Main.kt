@@ -16,6 +16,9 @@ fun newAssistant(built: Built, planner: spend.Planner = spend.RuleBasedPlanner()
     return BankingAssistant(built.ledger, Answerer(retriever), planner = planner)
 }
 
+/** Where the spend and trace files go. Default: the working directory. */
+fun dataDir(): java.io.File = java.io.File(System.getenv("BANKING_DATA_DIR") ?: ".")
+
 /** Claude planner only when ANTHROPIC_API_KEY is set. BANKING_LLM_MODEL, BANKING_LLM_CAP_USD, BANKING_LLM_IN_PER_MTOK and BANKING_LLM_OUT_PER_MTOK override the defaults. */
 fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
     val key = System.getenv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() }
@@ -26,7 +29,7 @@ fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
         System.getenv("BANKING_LLM_IN_PER_MTOK")?.toDoubleOrNull() ?: 1.0,
         System.getenv("BANKING_LLM_OUT_PER_MTOK")?.toDoubleOrNull() ?: 5.0,
     )
-    val cap = SpendCap(Math.round(capUsd * 1_000_000), pricing, java.io.File("llm-spend.txt"))
+    val cap = SpendCap(Math.round(capUsd * 1_000_000), pricing, java.io.File(dataDir(), "llm-spend.txt"))
     return LlmPlanner(ClaudeHttp(key, model), cap, trace, debugRaw = System.getenv("BANKING_LLM_DEBUG") == "1") to "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6)
 }
 
@@ -39,7 +42,7 @@ private fun show(a: BankingAssistant, q: String) {
 
 fun main(args: Array<String>) {
     val built = DemoData.build()
-    val trace = TraceLog(java.io.File("llm-trace.jsonl"))
+    val trace = TraceLog(java.io.File(dataDir(), "llm-trace.jsonl"), echo = System.getenv("BANKING_TRACE_STDOUT") == "1")
     val (planner, plannerName) = plannerFromEnv(trace)
     val assistant = newAssistant(built, planner)
     when (args.firstOrNull()) {

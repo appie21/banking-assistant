@@ -61,7 +61,7 @@ fun serve(assistant: BankingAssistant, plannerName: String) {
         val reply = try {
             val body = ex.requestBody.readNBytes(2049).toString(Charsets.UTF_8)
             svc.handle(ex.requestMethod, ex.requestURI.path, ex.requestHeaders.getFirst("Authorization"), body)
-        } catch (e: Exception) { HttpReply(500, """{"error":"internal error"}""") }
+        } catch (e: Exception) { e.printStackTrace(); HttpReply(500, """{"error":"internal error"}""") }
         val bytes = reply.body.toByteArray()
         ex.responseHeaders.add("Content-Type", "application/json")
         ex.sendResponseHeaders(reply.status, bytes.size.toLong())

@@ -94,7 +94,7 @@ class SpendCap(private val limitMicros: Long, private val pricing: Pricing, priv
     fun record(r: LlmResponse): Long {
         val c = pricing.costMicros(r.inputTokens, r.outputTokens)
         spentMicros += c
-        store?.writeText(spentMicros.toString())
+        try { store?.writeText(spentMicros.toString()) } catch (e: java.io.IOException) { System.err.println("spend file not writable: ${e.message}") }
         return c
     }
 }
@@ -103,12 +103,13 @@ class SpendCap(private val limitMicros: Long, private val pricing: Pricing, priv
  * One JSON line per event. It never writes the question text or the model's raw output, only what the planner decided,
  * so the file holds no customer wording. Fields: ts, event, ms, in, out, costMicros, remainingMicros, detail.
  */
-class TraceLog(private val file: File?) {
+class TraceLog(private val file: File?, private val echo: Boolean = false) {
     val events = mutableListOf<String>()
     fun log(event: String, ms: Long = 0, inTok: Int = 0, outTok: Int = 0, cost: Long = 0, remaining: Long = 0, detail: String = "") {
         val line = """{"ts":"${Instant.now()}","event":"$event","ms":$ms,"in":$inTok,"out":$outTok,"costMicros":$cost,"remainingMicros":$remaining,"detail":${ClaudeHttp.q(detail)}}"""
         events += line
-        file?.appendText(line + "\n")
+        try { file?.appendText(line + "\n") } catch (e: java.io.IOException) { System.err.println("trace file not writable: ${e.message}") }
+        if (echo) println(line)
     }
 }
 

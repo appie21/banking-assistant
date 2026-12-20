@@ -113,6 +113,16 @@ class LlmPlannerTest {
         assertEquals(1500, SpendCap(1_000_000, Pricing(), file).spentMicros)
     }
 
+    @Test fun `unwritable spend and trace files never break a request`() {
+        val bad = File("/nonexistent-dir-for-test/spend.txt")
+        val cap = SpendCap(1_000_000, Pricing(), bad)
+        cap.record(ok("x", 1000, 100))
+        assertEquals(1500, cap.spentMicros)
+        val t = TraceLog(File("/nonexistent-dir-for-test/trace.jsonl"))
+        t.log("planned")
+        assertEquals(1, t.events.size)
+    }
+
     @Test fun `api response parsing`() {
         val r = ClaudeHttp.parseResponse("""{"content":[{"type":"text","text":"hi"}],"usage":{"input_tokens":12,"output_tokens":3}}""")
         assertEquals(LlmResponse("hi", 12, 3, null), r)
