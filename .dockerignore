@@ -1,0 +1,13 @@
+.git
+.gradle
+.kotlin
+build
+**/build
+android-app
+docs
+shots
+*.log
+*.flag
+*.cmd
+llm-trace.jsonl
+llm-spend.txt

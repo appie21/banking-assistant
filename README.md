@@ -69,6 +69,22 @@ Without the variable nothing changes and no network call is made. What keeps it 
 - **The questions were written by me, after I knew the keyword rules**, so they favour the rules. Expect a bigger gap on wording nobody planned for; I have not measured that.
 - Before the prompt stated "last month" explicitly, Claude answered "last month" with the month in progress. The fixed gold set did not catch that; a live run did. It is now covered by a test.
 
+## Live endpoint (Render)
+`serve` runs the same assistant behind a small HTTP endpoint (JDK `HttpServer`, no extra dependency). The ledger is synthetic demo data.
+```
+GET  /health                      -> {"status":"ok"}          (no token)
+POST /ask  {"question": "..."}    -> {"answer", "route", "trace"}
+     header: Authorization: Bearer <APP_TOKEN>
+```
+- **Token required.** The server refuses to start without `APP_TOKEN` (16+ characters). A wrong or missing token gets 401 before anything else runs.
+- **Limits.** Requests over 2 KB or questions over 500 characters are refused; at most 20 asks per minute in total; asks run one at a time.
+- **Cost control.** `BANKING_LLM_CAP_USD` (0.50 in `render.yaml`) is enforced in the code. The spend file lives on the host's disk, which Render's free tier wipes on every redeploy or restart, so also set a monthly limit on the key in the Anthropic Console. That is the real ceiling.
+- **Deploy.** In Render choose New > Blueprint, pick this repo, then add `ANTHROPIC_API_KEY` in the service's Environment tab. Render generates `APP_TOKEN`; read it there. The free tier sleeps when idle, so the first request after a pause takes about a minute.
+```
+curl https://<your-service>.onrender.com/ask -H "Authorization: Bearer <APP_TOKEN>" -d '{"question":"What subscriptions do I have?"}'
+```
+Without `ANTHROPIC_API_KEY` the endpoint still works and uses the keyword planner.
+
 ## What one turn does
 1. **Input guard** blocks injection attempts and redacts card numbers and other PII before anything else sees the text.
 2. **Routing** picks EMI, spending or policy. Anything that does not fit is refused.

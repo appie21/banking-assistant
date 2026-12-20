@@ -1,0 +1,15 @@
+# Render Blueprint: a free web service built from the Dockerfile.
+# After the first deploy, set ANTHROPIC_API_KEY in the Render dashboard (it is never stored in this repo).
+services:
+  - type: web
+    name: banking-assistant
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APP_TOKEN
+        generateValue: true
+      - key: BANKING_LLM_CAP_USD
+        value: "0.50"

@@ -65,6 +65,7 @@ fun main(args: Array<String>) {
                 "Who will win the cricket world cup?",
             ).forEach { show(assistant, it) }
         }
+        "serve" -> serve(assistant, plannerName)
         "plannereval" -> runPlannerEval(args.drop(1))
         "ask" -> { println("planner: $plannerName"); show(assistant, args.drop(1).joinToString(" ")) }
         "sms" -> {
@@ -74,6 +75,6 @@ fun main(args: Array<String>) {
             println("source=${i.outcome.source} attempts=" + i.outcome.attempts.joinToString { "${it.stage}:${it.outcome}" })
             println(i.txn?.let { "${it.date} ${it.merchant} ${spend.rs(it.paise)} [${it.category}]" } ?: i.note)
         }
-        else -> println("usage: demo | ask <question> | sms <message text> | plannereval")
+        else -> println("usage: demo | ask <question> | sms <message text> | plannereval | serve")
     }
 }
