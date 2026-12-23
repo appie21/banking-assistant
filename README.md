@@ -99,7 +99,7 @@ Each reply carries a trace of these stages, which `demo` prints.
 ## Honest limits
 - **The on-device model is simulated** (`SimDevice` replays realistic failures). The reliability layer around it is real; no real model has been run, and there is no ML Kit adapter yet.
 - **All data is synthetic**: seeded statement history plus a 24-message SMS set. Results are in-sample.
-- **Routing is keyword based by default.** The optional Claude planner above replaces only the choice of tool. Intent routing (EMI, policy, spending) is still keywords, and the Claude path has not been measured against the keyword planner yet.
+- **Routing is keyword based by default.** The optional Claude planner above replaces only the choice of tool. Intent routing (EMI, policy, spending) is still keywords. On 26 hand-written questions, Claude and the keyword planner were one apart, which is a tie.
 - **Categories are coarse.** EMI debits and UPI transfers land in "Other", so the anomaly detector can flag them. A known weakness, not hidden.
 - **The Android app is a demo shell**: no persistence, no real SMS access, no UI tests. No MCP/AppFunctions exposure yet (`fintech-mcp` has both for its own tools).
 - Personal project, not employer work.
