@@ -52,7 +52,7 @@ $env:ANTHROPIC_API_KEY = "<your key>"
 Without the variable nothing changes and no network call is made. What keeps it safe and cheap:
 - **Spending cap.** `BANKING_LLM_CAP_USD` (default 1.00). The worst case of each call is reserved before it is made; a call that could pass the cap is never sent. Spend is kept in `llm-spend.txt` so it survives restarts. Set `BANKING_LLM_IN_PER_MTOK` / `BANKING_LLM_OUT_PER_MTOK` to the real prices; the defaults are rough and deliberately high.
 - **Trace.** `llm-trace.jsonl` gets one line per call: latency, tokens, cost, remaining budget and the tool chosen. It never stores the question or the model's raw output.
-- **The model only picks from a fixed menu.** Output must be JSON naming one of 8 read-only tools with whitelisted arguments. Unknown tool, extra argument, bad JSON, timeout, HTTP error or cap reached all fall back to the keyword planner, and each of those is traced.
+- **The model only picks from a fixed menu.** Output must be JSON naming one of 8 read-only tools with whitelisted arguments. Unknown tool, extra or missing argument, bad JSON, timeout, HTTP error or cap reached all fall back to the keyword planner, and each of those is traced.
 - **The model writes nothing the user reads.** A refusal is a code that maps to a fixed sentence. Proposed calls still go through the same deny-by-default tool policy.
 - Policy questions answered from the documents never reach the model.
 
