@@ -11,3 +11,4 @@ shots/
 llm-trace.jsonl
 llm-spend.txt
 modules/assistant/planner-eval.md
+modules/assistant/policy-eval.md

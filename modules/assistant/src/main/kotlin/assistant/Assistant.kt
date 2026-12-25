@@ -17,6 +17,9 @@ enum class Route { SPENDING, POLICY, EMI, NEED_INFO, BLOCKED, REFUSED_ACTION, RE
 data class Step(val stage: String, val detail: String)
 data class Reply(val text: String, val route: Route, val trace: List<Step>)
 
+/** One question in, one guarded reply out. The endpoint and the evals work with any of these. */
+fun interface Responder { fun handle(userText: String): Reply }
+
 /**
  * One guarded turn over a user's own data:
  *   input guard (injection block, PII redaction) -> intent routing -> tool policy -> tool or policy search -> output guard.
@@ -30,7 +33,7 @@ class BankingAssistant(
     private val policy: ToolPolicy = AssistantPolicy.build(),
     private val planner: Planner = RuleBasedPlanner(),
     private val minPolicyCoverage: Double = 0.6,
-) {
+) : Responder {
     private val tools = Tools(ledger)
 
     private val ledgerCue = Regex(
@@ -39,7 +42,7 @@ class BankingAssistant(
             "(in|during|for) (january|february|march|april|june|july|august|september|october|november|december))\\b",
     )
 
-    fun handle(userText: String): Reply {
+    override fun handle(userText: String): Reply {
         val trace = mutableListOf<Step>()
         val inp = pipeline.inputDecision(userText)
         if (!inp.allowed) {
