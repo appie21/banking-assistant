@@ -27,7 +27,7 @@ The module sources are copies of those repos so this project builds on its own.
 (`./gradlew` on macOS/Linux.) Windows: double-click `test.cmd` or `demo.cmd`; output goes to `test.log` / `demo.log`.
 
 ## Android app
-`android-app/` is a Jetpack Compose app (ViewModel + state flow) over the same code: the six modules are compiled into it from source, so the app and the JVM tests run identical logic.
+`android-app/` is a Jetpack Compose app (ViewModel + state flow) over the same code: the six modules are compiled into it from source, so the app and the JVM tests run identical logic. The Claude client, endpoint, CLI and evals need JVM-only classes, so they sit in `modules/assistant/src/jvm` and stay out of the app.
 
 | Chat: route badge and guard trace per reply | Paste SMS: parser source and attempts |
 |---|---|
