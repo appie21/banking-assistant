@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 1285" width="1210" height="1285" role="img" aria-labelledby="ti de" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="ti">banking-assistant architecture</title><desc id="de">A question passes an input guard, intent routing, a planner or policy search, a deny-by-default tool policy, read-only tools and an output guard, with a trace across the whole turn.</desc>
+<defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1210" height="1285" rx="14" fill="#FFFFFF"/>
+<text x="40" y="54" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">banking-assistant: one guarded turn</text>
+<text x="40" y="84" font-size="18" font-weight="400" fill="#475569" text-anchor="start">The model proposes a tool. Deterministic Kotlin decides whether it runs.</text>
+<rect x="40" y="115" width="290" height="84" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="185.0" y="153.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Android app</text>
+<text x="185.0" y="176.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Compose, in-process, offline</text>
+<rect x="355" y="115" width="290" height="84" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="500.0" y="153.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">CLI</text>
+<text x="500.0" y="176.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">ask, demo, sms</text>
+<rect x="670" y="115" width="330" height="84" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="835.0" y="153.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">HTTP  POST /ask</text>
+<text x="835.0" y="176.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Bearer token, 20 asks/min, 2 KB cap</text>
+<path d="M185 199V237" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M500 199V237" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M835 199V237" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="240" width="960" height="76" rx="10" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+<text x="520.0" y="274.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Input guard</text>
+<text x="520.0" y="297.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Blocks injection attempts and redacts PII. A blocked turn ends here.</text>
+<path d="M520 316V350" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="353" width="960" height="66" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="520.0" y="382.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Intent routing</text>
+<text x="520.0" y="405.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Keyword rules: EMI, spending or policy question</text>
+<path d="M170 419V466" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M500 419V466" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M850 419V466" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="469" width="260" height="190" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="170.0" y="549.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">EMI parser</text>
+<text x="170.0" y="572.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Amount, rate, tenure</text>
+<text x="170.0" y="594.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">from the question</text>
+<rect x="330" y="469" width="340" height="190" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+<text x="500" y="495" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Tool planner</text>
+<rect x="345" y="508" width="310" height="84" rx="10" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="500.0" y="535.0" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">Claude Haiku (optional)</text>
+<text x="500.0" y="558.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Sees redacted question, months</text>
+<text x="500.0" y="580.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Spending cap checked first</text>
+<path d="M500 592V611" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)" stroke-dasharray="6 5"/>
+<text x="512" y="607" font-size="13" font-weight="400" fill="#475569" text-anchor="start">cap, error or bad JSON</text>
+<rect x="345" y="614" width="310" height="34" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="500.0" y="638.0" font-size="16" font-weight="700" fill="#0F172A" text-anchor="middle">Keyword planner (default)</text>
+<rect x="700" y="469" width="300" height="190" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+<text x="850.0" y="538.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Policy search</text>
+<text x="850.0" y="561.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">BM25 + vector over bank docs</text>
+<text x="850.0" y="583.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Extractive answer with citation</text>
+<text x="850.0" y="605.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">No model writes the text</text>
+<path d="M700 560H673" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)" stroke-dasharray="6 5"/>
+<text x="850" y="648" font-size="14" font-weight="400" fill="#475569" text-anchor="middle">Nothing grounded: ask planner</text>
+<path d="M170 659V702" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M500 659V702" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="705" width="630" height="76" rx="10" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+<text x="355.0" y="739.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Tool policy: deny by default</text>
+<text x="355.0" y="762.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Checks tool name, argument types and ranges. Max 5 calls per turn.</text>
+<path d="M170 781V824" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M500 781V824" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="827" width="260" height="84" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+<text x="170.0" y="865.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">calculate_emi</text>
+<text x="170.0" y="888.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Pure domain code</text>
+<rect x="330" y="827" width="340" height="84" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+<text x="500.0" y="865.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">8 ledger tools</text>
+<text x="500.0" y="888.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">All read-only. None can move money.</text>
+<rect x="700" y="705" width="220" height="76" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="810.0" y="739.0" font-size="18" font-weight="700" fill="#0F172A" text-anchor="middle">SMS parser</text>
+<text x="810.0" y="762.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Simulated model + rules</text>
+<path d="M810 781V824" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="700" y="827" width="220" height="84" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="810.0" y="865.0" font-size="18" font-weight="700" fill="#0F172A" text-anchor="middle">Ledger</text>
+<text x="810.0" y="888.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Synthetic demo data</text>
+<path d="M700 869H673" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M960 659V954" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M170 911V954" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<path d="M500 911V954" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="40" y="957" width="960" height="76" rx="10" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+<text x="520.0" y="991.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Output guard</text>
+<text x="520.0" y="1014.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Blocks secrets and redacts PII in every reply, including refusals</text>
+<path d="M520 1033V1067" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#h)"/>
+<rect x="260" y="1070" width="520" height="66" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+<text x="520.0" y="1099.0" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Answer</text>
+<text x="520.0" y="1122.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Reply text, route and the full stage trace</text>
+<rect x="1030" y="240" width="140" height="793" rx="10" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+<text x="1100" y="272" font-size="20" font-weight="700" fill="#0F172A" text-anchor="middle">Trace</text>
+<text x="1100" y="294" font-size="15" font-weight="400" fill="#334155" text-anchor="middle">spans the turn</text>
+<text x="1100" y="345" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">input-guard</text>
+<text x="1100" y="520" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">planner</text>
+<text x="1100" y="560" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">policy-rag</text>
+<text x="1100" y="748" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">tool-policy</text>
+<text x="1100" y="874" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">tools</text>
+<text x="1100" y="1000" font-size="16" font-weight="600" fill="#075985" text-anchor="middle">output-guard</text>
+<text x="1100" y="625" font-size="14" font-weight="400" fill="#334155" text-anchor="middle">Per model call:</text>
+<text x="1100" y="645" font-size="14" font-weight="400" fill="#334155" text-anchor="middle">latency, tokens,</text>
+<text x="1100" y="665" font-size="14" font-weight="400" fill="#334155" text-anchor="middle">cost, tool</text>
+<rect x="40" y="1170" width="1130" height="82" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="605" y="1203" font-size="18" font-weight="700" fill="#0F172A" text-anchor="middle">Not in this version</text>
+<text x="605" y="1230" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Per-user identity (OAuth2/RBAC)  ·  Human approval for writes  ·  OpenTelemetry export  ·  Durable session state</text>
+</svg>

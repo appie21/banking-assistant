@@ -2,14 +2,9 @@
 
 A personal banking assistant that ties five small Kotlin components into one guarded flow. It answers questions about **your own transactions** and the **bank's policy documents**, and it never moves money.
 
-```
-SMS ──► on-device parser ──► ledger ──► guarded assistant ──► answer
-        (genai)              (spend)     │  input guard      (guard)
-                                         │  tool policy      (guard)
-                         policy docs ────┤  policy search    (rag)
-                                         │  EMI calculator   (fintech-domain)
-                                         └  output guard     (guard)
-```
+![Architecture of the full assistant: input guard, routing, planner, tool policy, read-only tools and output guard](docs/architecture.svg)
+
+This shows the full assistant. [Policy-only mode](#policy-only-mode-for-bank-staff) keeps the input and output guards, and has no ledger, spending tools or EMI calculator.
 
 | Module | What it contributes | Standalone repo |
 |---|---|---|
@@ -52,7 +47,7 @@ $env:ANTHROPIC_API_KEY = "<your key>"
 Without the variable nothing changes and no network call is made. What keeps it safe and cheap:
 - **Spending cap.** `BANKING_LLM_CAP_USD` (default 1.00). The worst case of each call is reserved before it is made; a call that could pass the cap is never sent. Spend is kept in `llm-spend.txt` so it survives restarts. Set `BANKING_LLM_IN_PER_MTOK` / `BANKING_LLM_OUT_PER_MTOK` to the real prices; the defaults are rough and deliberately high.
 - **Trace.** `llm-trace.jsonl` gets one line per call: latency, tokens, cost, remaining budget and the tool chosen. It never stores the question or the model's raw output.
-- **The model only picks from a fixed menu.** Output must be JSON naming one of 8 read-only tools with whitelisted arguments. Unknown tool, extra argument, bad JSON, timeout, HTTP error or cap reached all fall back to the keyword planner, and each of those is traced.
+- **The model only picks from a fixed menu.** Output must be JSON naming one of 8 read-only tools with whitelisted arguments. Unknown tool, extra or missing argument, bad JSON, timeout, HTTP error or cap reached all fall back to the keyword planner, and each of those is traced.
 - **The model writes nothing the user reads.** A refusal is a code that maps to a fixed sentence. Proposed calls still go through the same deny-by-default tool policy.
 - Policy questions answered from the documents never reach the model.
 

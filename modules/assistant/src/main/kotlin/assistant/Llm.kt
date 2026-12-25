@@ -1,6 +1,7 @@
 package assistant
 
 import genai.Json
+import spend.Categorizer
 import spend.Plan
 import spend.PlanContext
 import spend.Planner
@@ -146,7 +147,7 @@ class LlmPlanner(
             return fallback.plan(question, ctx)
         }
         val cost = cap.record(resp)
-        val plan = parse(resp.text)
+        val plan = parse(resp.text, ctx.latestMonth)
         if (plan == null) {
             trace.log(
                 "rejected_output", ms(started), resp.inputTokens, resp.outputTokens, cost, cap.remainingMicros(),
@@ -165,8 +166,11 @@ class LlmPlanner(
         is Plan.Refuse -> "refuse"
     }
 
-    /** Strict: returns null for anything that is not exactly the allowed shape. */
-    internal fun parse(raw: String): Plan? {
+    /**
+     * Strict: returns null for anything that is not exactly the allowed shape, so the caller falls back to rules.
+     * A budget check without a month means this month, as in [RuleBasedPlanner]; any other missing argument is rejected.
+     */
+    internal fun parse(raw: String, latestMonth: String): Plan? {
         val start = raw.indexOf('{'); val end = raw.lastIndexOf('}')
         if (start < 0 || end < start) return null
         val m = try { Json.parseObject(raw.substring(start, end + 1)) } catch (e: Exception) { return null }
@@ -193,6 +197,11 @@ class LlmPlanner(
                     else -> return null
                 }
             }
+            clean["category"]?.let { given ->
+                clean["category"] = Categorizer.spendCategories.firstOrNull { it.equals(given, ignoreCase = true) } ?: return null
+            }
+            if (name == "budget_check") clean.putIfAbsent("month", latestMonth)
+            if (!clean.keys.containsAll(REQUIRED[name].orEmpty())) return null
             if (clean["month"]?.matches(Regex("\\d{4}-\\d{2}")) == false) return null
             ToolCall(name, clean)
         }
@@ -210,6 +219,12 @@ class LlmPlanner(
             "summary" to setOf("month"),
             "top_merchants" to setOf("month"),
             "category_totals" to setOf("month", "category"),
+            "monthly_trend" to setOf("category"),
+            "budget_check" to setOf("category", "limit", "month"),
+        )
+
+        /** Arguments the tool policy insists on. Checked here so a gap falls back to rules instead of being blocked later. */
+        private val REQUIRED: Map<String, Set<String>> = mapOf(
             "monthly_trend" to setOf("category"),
             "budget_check" to setOf("category", "limit", "month"),
         )

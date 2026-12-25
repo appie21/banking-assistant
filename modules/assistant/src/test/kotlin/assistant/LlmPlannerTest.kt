@@ -43,7 +43,7 @@ class LlmPlannerTest {
     @Test fun `numbers become strings and prose around the JSON is tolerated`() {
         val f = Fake { ok("Sure: {\"calls\":[{\"name\":\"budget_check\",\"args\":{\"category\":\"Fuel\",\"limit\":5000}}]}") }
         val p = planner(f).plan("fuel within 5000?", ctx) as Plan.Calls
-        assertEquals(mapOf("category" to "Fuel", "limit" to "5000"), p.calls.single().args)
+        assertEquals(mapOf("category" to "Fuel", "limit" to "5000", "month" to "2026-11"), p.calls.single().args)
     }
 
     @Test fun `unknown tool, extra argument, bad month and bad json all fall back to rules`() {
@@ -58,6 +58,27 @@ class LlmPlannerTest {
             val t = TraceLog(null)
             val p = planner(f, trace = t).plan("any unusual transactions?", ctx)
             assertEquals(Plan.Calls(listOf(ToolCall("anomalies"))), p, bad)
+            assertTrue("rejected_output" in t.events.single(), bad)
+        }
+    }
+
+    @Test fun `budget check without a month uses this month and is answered, not blocked`() {
+        val f = Fake { ok("""{"calls":[{"name":"budget_check","args":{"category":"food delivery","limit":5000}}]}""") }
+        val r = newAssistant(DemoData.build(), planner(f)).handle("Is my spending on food within 5000?")
+        assertEquals(Route.SPENDING, r.route)
+        assertTrue(r.text.startsWith("Food delivery 2026-12: spent"), r.text)
+        assertEquals(1, f.calls)
+    }
+
+    @Test fun `missing required argument or unknown category falls back to rules, not a blocked reply`() {
+        for (bad in listOf(
+            """{"calls":[{"name":"monthly_trend","args":{}}]}""",
+            """{"calls":[{"name":"budget_check","args":{"category":"Fuel"}}]}""",
+            """{"calls":[{"name":"category_totals","args":{"category":"Holidays"}}]}""",
+        )) {
+            val t = TraceLog(null)
+            val r = newAssistant(DemoData.build(), planner(Fake { ok(bad) }, trace = t)).handle("Show my spending month by month")
+            assertEquals(Route.SPENDING, r.route, bad)
             assertTrue("rejected_output" in t.events.single(), bad)
         }
     }
