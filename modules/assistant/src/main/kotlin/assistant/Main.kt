@@ -19,10 +19,12 @@ fun newAssistant(built: Built, planner: spend.Planner = spend.RuleBasedPlanner()
 /** Where the spend and trace files go. Default: the working directory. */
 fun dataDir(): java.io.File = java.io.File(System.getenv("BANKING_DATA_DIR") ?: ".")
 
-/** Claude planner only when ANTHROPIC_API_KEY is set. BANKING_LLM_MODEL, BANKING_LLM_CAP_USD, BANKING_LLM_IN_PER_MTOK and BANKING_LLM_OUT_PER_MTOK override the defaults. */
-fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
-    val key = System.getenv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() }
-        ?: return spend.RuleBasedPlanner() to "rules (no ANTHROPIC_API_KEY set)"
+/** What every Claude call needs. The key comes from the environment only. */
+class Llm(val http: ClaudeHttp, val cap: SpendCap, val label: String)
+
+/** Null unless ANTHROPIC_API_KEY is set. BANKING_LLM_MODEL, BANKING_LLM_CAP_USD, BANKING_LLM_IN_PER_MTOK and BANKING_LLM_OUT_PER_MTOK override the defaults. */
+fun llmFromEnv(): Llm? {
+    val key = System.getenv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() } ?: return null
     val model = System.getenv("BANKING_LLM_MODEL") ?: "claude-haiku-5-5"
     val capUsd = System.getenv("BANKING_LLM_CAP_USD")?.toDoubleOrNull() ?: 1.0
     val pricing = Pricing(
@@ -30,10 +32,16 @@ fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
         System.getenv("BANKING_LLM_OUT_PER_MTOK")?.toDoubleOrNull() ?: 5.0,
     )
     val cap = SpendCap(Math.round(capUsd * 1_000_000), pricing, java.io.File(dataDir(), "llm-spend.txt"))
-    return LlmPlanner(ClaudeHttp(key, model), cap, trace, debugRaw = System.getenv("BANKING_LLM_DEBUG") == "1") to "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6)
+    return Llm(ClaudeHttp(key, model), cap, "claude $model, cap \$%.2f, spent so far \$%.4f".format(capUsd, cap.spentMicros / 1e6))
 }
 
-private fun show(a: BankingAssistant, q: String) {
+/** Claude planner only when a key is set, otherwise the keyword rules. */
+fun plannerFromEnv(trace: TraceLog): Pair<spend.Planner, String> {
+    val llm = llmFromEnv() ?: return spend.RuleBasedPlanner() to "rules (no ANTHROPIC_API_KEY set)"
+    return LlmPlanner(llm.http, llm.cap, trace, debugRaw = System.getenv("BANKING_LLM_DEBUG") == "1") to llm.label
+}
+
+private fun show(a: Responder, q: String) {
     val r = a.handle(q)
     println("\nQ: $q")
     println("A: ${r.text}")
@@ -68,7 +76,13 @@ fun main(args: Array<String>) {
                 "Who will win the cricket world cup?",
             ).forEach { show(assistant, it) }
         }
-        "serve" -> serve(assistant, plannerName)
+        "serve" -> when (val mode = System.getenv("BANKING_MODE") ?: "full") {
+            "full" -> serve(assistant, "planner: $plannerName")
+            "policy" -> policyAssistantFromEnv(trace).let { (a, name) -> serve(a, "policy-only, answers: $name") }
+            else -> { System.err.println("BANKING_MODE must be full or policy, not '$mode'."); kotlin.system.exitProcess(2) }
+        }
+        "policy" -> policyAssistantFromEnv(trace).let { (a, name) -> println("policy-only, answers: $name"); show(a, args.drop(1).joinToString(" ")) }
+        "policyeval" -> runPolicyEval()
         "plannereval" -> runPlannerEval(args.drop(1))
         "ask" -> { println("planner: $plannerName"); show(assistant, args.drop(1).joinToString(" ")) }
         "sms" -> {
@@ -78,6 +92,6 @@ fun main(args: Array<String>) {
             println("source=${i.outcome.source} attempts=" + i.outcome.attempts.joinToString { "${it.stage}:${it.outcome}" })
             println(i.txn?.let { "${it.date} ${it.merchant} ${spend.rs(it.paise)} [${it.category}]" } ?: i.note)
         }
-        else -> println("usage: demo | ask <question> | sms <message text> | plannereval | serve")
+        else -> println("usage: demo | ask <question> | sms <message text> | plannereval | policy <question> | policyeval | serve")
     }
 }

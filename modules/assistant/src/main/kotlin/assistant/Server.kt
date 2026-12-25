@@ -17,7 +17,7 @@ data class HttpReply(val status: Int, val body: String)
  *  - Asks run one at a time (the spending cap is not built for concurrent writers).
  */
 class AskService(
-    private val assistant: BankingAssistant,
+    private val assistant: Responder,
     token: String,
     private val maxPerMinute: Int = 20,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -51,7 +51,7 @@ class AskService(
     }
 }
 
-fun serve(assistant: BankingAssistant, plannerName: String) {
+fun serve(assistant: Responder, plannerName: String) {
     val token = System.getenv("APP_TOKEN")?.takeIf { it.length >= 16 }
         ?: run { System.err.println("Refusing to start: set APP_TOKEN to a secret of at least 16 characters."); kotlin.system.exitProcess(2) }
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
@@ -69,5 +69,5 @@ fun serve(assistant: BankingAssistant, plannerName: String) {
     }
     server.executor = Executors.newFixedThreadPool(4)
     server.start()
-    println("listening on :$port, planner: $plannerName")
+    println("listening on :$port, $plannerName")
 }

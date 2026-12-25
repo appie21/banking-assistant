@@ -69,6 +69,32 @@ Without the variable nothing changes and no network call is made. What keeps it 
 - **The questions were written by me, after I knew the keyword rules**, so they favour the rules. Expect a bigger gap on wording nobody planned for; I have not measured that.
 - Before the prompt stated "last month" explicitly, Claude answered "last month" with the month in progress. The fixed gold set did not catch that; a live run did. It is now covered by a test.
 
+## Policy-only mode for bank staff
+The first slice of the [pilot plan](PILOT_PLAN.md): it answers from the policy documents and has no ledger, spending tools or EMI calculator.
+```
+.\gradlew.bat :assistant:run "--args=policy Customer lost her debit card, what will she pay for a new one?"
+```
+Set `BANKING_MODE=policy` to serve this mode from the endpoint below.
+
+- **With a key**, Claude reads the 3 best-matching sections and replies with sentence numbers. The user sees those sentences, copied from the policy by the code. A number that was not in the prompt is rejected, and Claude's own wording is never shown.
+- **One more search.** If the sections do not hold the answer, Claude can ask once for a search in the policy's own vocabulary.
+- **Fallback.** With no key, an error, a rejected reply or a reached spending cap, the word-overlap answerer takes over.
+- **What this does not prevent:** choosing a real sentence that does not answer the question. The comparison below counts those as wrong.
+
+`policy-eval.cmd` runs the repo's 25 policy questions and 30 questions in contact-centre wording ([docs/pilot-questions.tsv](docs/pilot-questions.tsv)) through each version:
+
+| Version | Repo set: right / refused / wrong | Agent wording: right / refused / wrong |
+|---|---|---|
+| Full assistant, keyword rules | 16 / 2 / 2 of 20 | 1 / 19 / 4 of 24 |
+| Policy-only, word overlap | 16 / 4 / 0 of 20 | 1 / 22 / 1 of 24 |
+| Policy-only, Claude Haiku | **20 / 0 / 0** of 20 | **23 / 1 / 0** of 24 |
+
+Both sets also hold questions the documents do not cover (5 and 6); every version refused all of them. The agent-worded questions were written for this repo with the policy text at hand, not collected from real staff, so expect a lower score on real questions.
+
+- **Two runs, same result** on the covered questions, about $0.07 each ([full output](docs/policy-eval.md)).
+- **The one miss was a cut-off reply**, not a wrong choice: "Is a credit score of 650 enough for a loan?" ran past a 300-token limit and fell back to word overlap, which refused. The limit is now 600; the table is from before that change.
+- **The second search mattered.** Four of the 23 were questions whose section the first search missed.
+
 ## Live endpoint (Render)
 `serve` runs the same assistant behind a small HTTP endpoint (JDK `HttpServer`, no extra dependency). The ledger is synthetic demo data.
 ```
