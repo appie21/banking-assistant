@@ -2,14 +2,9 @@
 
 A personal banking assistant that ties five small Kotlin components into one guarded flow. It answers questions about **your own transactions** and the **bank's policy documents**, and it never moves money.
 
-```
-SMS ──► on-device parser ──► ledger ──► guarded assistant ──► answer
-        (genai)              (spend)     │  input guard      (guard)
-                                         │  tool policy      (guard)
-                         policy docs ────┤  policy search    (rag)
-                                         │  EMI calculator   (fintech-domain)
-                                         └  output guard     (guard)
-```
+![Architecture of the full assistant: input guard, routing, planner, tool policy, read-only tools and output guard](docs/architecture.svg)
+
+This shows the full assistant. [Policy-only mode](#policy-only-mode-for-bank-staff) keeps the input and output guards, and has no ledger, spending tools or EMI calculator.
 
 | Module | What it contributes | Standalone repo |
 |---|---|---|
