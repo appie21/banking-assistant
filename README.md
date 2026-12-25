@@ -87,9 +87,13 @@ Set `BANKING_MODE=policy` to serve this mode from the endpoint below.
 |---|---|---|
 | Full assistant, keyword rules | 16 / 2 / 2 of 20 | 1 / 19 / 4 of 24 |
 | Policy-only, word overlap | 16 / 4 / 0 of 20 | 1 / 22 / 1 of 24 |
-| Policy-only, Claude | not measured yet | not measured yet |
+| Policy-only, Claude Haiku | **20 / 0 / 0** of 20 | **23 / 1 / 0** of 24 |
 
-Both sets also hold questions the documents do not cover (5 and 6); both measured versions refused all of them. The agent-worded questions were written for this repo with the policy text at hand, not collected from real staff.
+Both sets also hold questions the documents do not cover (5 and 6); every version refused all of them. The agent-worded questions were written for this repo with the policy text at hand, not collected from real staff, so expect a lower score on real questions.
+
+- **Two runs, same result** on the covered questions, about $0.07 each ([full output](docs/policy-eval.md)).
+- **The one miss was a cut-off reply**, not a wrong choice: "Is a credit score of 650 enough for a loan?" ran past a 300-token limit and fell back to word overlap, which refused. The limit is now 600; the table is from before that change.
+- **The second search mattered.** Four of the 23 were questions whose section the first search missed.
 
 ## Live endpoint (Render)
 `serve` runs the same assistant behind a small HTTP endpoint (JDK `HttpServer`, no extra dependency). The ledger is synthetic demo data.

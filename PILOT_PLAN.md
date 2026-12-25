@@ -32,7 +32,9 @@ It also refused all 6 agent-style questions the documents don't cover. The quest
 2. Claude reads the top 3 sections and picks the sentences that answer the question, with one more search allowed if they don't. The agent sees those sentences copied from the policy, never Claude's own wording. If Claude is unavailable, the older word-matching answerer takes over.
 3. The input guard, PII redaction, output guard and spending cap cover the new calls.
 
-Without Claude, this mode still gets 1 of 24, with 1 wrong answer instead of 4. **The score with Claude is not measured yet**: run `policy-eval.cmd` with an API key.
+**Result on the same 24 agent-worded questions: 23 right, 1 refused, 0 wrong** (from 1, 19 and 4), with all 6 uncovered questions refused. The one refusal came from a reply cut off by a length limit, which has since been raised. Details are in [docs/policy-eval.md](docs/policy-eval.md).
+
+This shows the approach works; it does not pass the gate below. The gate needs the bank's own 150 questions.
 
 **Still to build:** the web page for agents, a "wrong answer" button, bank sign-on, and a log of question, source and outcome.
 

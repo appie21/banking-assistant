@@ -29,7 +29,8 @@ class PolicyAssistant(
     private val trace: TraceLog = TraceLog(null),
     private val pipeline: GuardPipeline = GuardPipeline(),
     private val topK: Int = 3,
-    private val maxTokens: Int = 300,
+    /** The answer is about 15 tokens, but the model sometimes reasons first. At 300 one eval reply was cut off. */
+    private val maxTokens: Int = 600,
     minCoverage: Double = 0.6,
 ) : Responder {
     private val fallback = Answerer(retriever, minCoverage = minCoverage)
