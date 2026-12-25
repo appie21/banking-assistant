@@ -4,17 +4,6 @@ import genai.Config
 import genai.FakeClock
 import genai.Router
 import genai.SimDevice
-import rag.Answerer
-import rag.Bm25Retriever
-import rag.HashingEmbedder
-import rag.HybridRetriever
-import rag.VectorRetriever
-
-fun newAssistant(built: Built, planner: spend.Planner = spend.RuleBasedPlanner()): BankingAssistant {
-    val chunks = rag.Corpus.chunks()
-    val retriever = HybridRetriever(listOf(Bm25Retriever(chunks), VectorRetriever(chunks, HashingEmbedder())))
-    return BankingAssistant(built.ledger, Answerer(retriever), planner = planner)
-}
 
 /** Where the spend and trace files go. Default: the working directory. */
 fun dataDir(): java.io.File = java.io.File(System.getenv("BANKING_DATA_DIR") ?: ".")
